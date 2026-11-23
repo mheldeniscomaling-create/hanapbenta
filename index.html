@@ -7,39 +7,40 @@
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-<div class="banner" role="note"><strong>SAMPLE DATA.</strong> These are not real businesses or measurements.</div>
-<header>
+<div class="banner" role="note"><strong>Sample data.</strong> These are not real businesses or measurements.</div>
+<header class="top">
 <h1>HanapBenta</h1>
 <p class="tag">Smarter Market Decisions Through Better Market Intelligence</p>
 </header>
-<main>
+<main class="layout">
+<section class="card map-card" aria-label="Map">
 <div class="controls">
 <label for="category">Business category</label>
 <select id="category"></select>
 </div>
-<p class="area">Sample neighborhood (not a real place). Each square is one area cell.</p>
+<p class="hint">Sample neighborhood (not a real place). Each square is one area cell.</p>
 <svg id="map" viewBox="0 0 100 100" role="group" aria-label="Competition map. Each square is an area cell.">
 <defs>
 <pattern id="hatch" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-<rect width="4" height="4" fill="#E4E8E7"/>
-<line x1="0" y1="0" x2="0" y2="4" stroke="#8A9693" stroke-width="1.2"/>
+<rect width="4" height="4" fill="#EEF1F5"/>
+<line x1="0" y1="0" x2="0" y2="4" stroke="#98A2B3" stroke-width="1.2"/>
 </pattern>
 </defs>
 </svg>
-<p id="status" aria-live="polite">Select a cell to see its status.</p>
-<section aria-labelledby="legend-title">
-<h2 id="legend-title">Legend</h2>
 <ul class="legend">
-<li><span class="sw green"></span>Lower (0 to 25)</li>
-<li><span class="sw yellow"></span>Moderate (25 to 50)</li>
-<li><span class="sw orange"></span>High (50 to 75)</li>
-<li><span class="sw red"></span>Very high (75 to 100)</li>
-<li><span class="sw gray"></span>Not enough data to judge. No score shown.</li>
-<li><span class="sw low"></span>Dashed outline: low confidence</li>
+<li><span class="sw green"></span>Lower</li>
+<li><span class="sw yellow"></span>Moderate</li>
+<li><span class="sw orange"></span>High</li>
+<li><span class="sw red"></span>Very high</li>
+<li><span class="sw gray"></span>Not enough data to judge</li>
+<li><span class="sw low"></span>Low confidence</li>
 </ul>
-<p class="note">Estimate from listed businesses and population. Not verified sales or demand.</p>
+</section>
+<section class="card panel" id="panel" aria-live="polite" aria-label="Explanation panel">
+<p class="empty">Select a cell on the map to see how its score was estimated.</p>
 </section>
 </main>
+<footer class="foot">Estimate from listed businesses and population. Not verified sales or demand. Not financial or legal advice.</footer>
 <script src="data.js"></script>
 <script src="app.js"></script>
 </body>
