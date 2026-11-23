@@ -1,11 +1,7 @@
-// SAMPLE DATA ONLY. Not real businesses or measurements.
-// Raw inputs only: competitors counted, residents nearby, and data completeness (0 to 1).
+// SAMPLE DATA ONLY. Not real businesses, people or measurements.
+// Raw inputs only: sample businesses and residents as points (meters), and data completeness per cell.
 // Scores are NOT stored here. They are computed in score.js.
-const CATEGORIES = [
-  { id: "sari", label: "Sari-sari store", radius: 300, scale: 1 },
-  { id: "eatery", label: "Eatery", radius: 1000, scale: 2.5 },
-  { id: "laundry", label: "Laundry", radius: 2000, scale: 5 }
-];
+const AREA = { cols: 10, rows: 10, cellSize: 400 }; // a made-up 4 km x 4 km neighborhood
 
 function seeded(seed) {
   return function () {
@@ -16,27 +12,50 @@ function seeded(seed) {
   };
 }
 
-// 10 x 10 sample cells. This generator only makes up plausible sample counts.
-const SAMPLE_CELLS = (() => {
-  const rnd = seeded(2026);
-  const cells = [];
-  for (let r = 0; r < 10; r++) {
-    for (let c = 0; c < 10; c++) {
-      const edge = Math.min(r, c, 9 - r, 9 - c);
-      let completeness = 0.48 + edge * 0.18 + (rnd() - 0.5) * 0.2;
-      if (r < 3 && c > 6) completeness -= 0.25;
-      completeness = Math.max(0.15, Math.min(0.97, completeness));
-      let baseResidents = 1500 + rnd() * 2500;
-      if (r >= 8 && c <= 1) baseResidents = 80; // sample corner with very few residents
-      const data = {};
-      CATEGORIES.forEach((cat, i) => {
-        const wave = Math.sin((r + i * 2) * 0.7) * Math.cos((c - i) * 0.6) + (rnd() - 0.5) * 0.3;
-        const residents = Math.round((baseResidents * cat.scale) / 100) * 100;
-        const competitors = Math.max(1, Math.round((0.5 * Math.pow(9, wave) * residents) / 1000));
-        data[cat.id] = { competitors, residents };
-      });
-      cells.push({ id: String.fromCharCode(65 + r) + (c + 1), row: r, col: c, completeness: +completeness.toFixed(2), data });
-    }
+const rnd = seeded(2026);
+const SIZE = AREA.cols * AREA.cellSize;
+const cellAt = (x, y) => ({ row: Math.min(AREA.rows - 1, Math.floor(y / AREA.cellSize)), col: Math.min(AREA.cols - 1, Math.floor(x / AREA.cellSize)) });
+
+// Cells: completeness is lower near the edges (less surveyed) and in one corner patch.
+const SAMPLE_CELLS = [];
+for (let r = 0; r < AREA.rows; r++) {
+  for (let c = 0; c < AREA.cols; c++) {
+    const edge = Math.min(r, c, 9 - r, 9 - c);
+    let completeness = 0.48 + edge * 0.18 + (rnd() - 0.5) * 0.2;
+    if (r < 3 && c > 6) completeness -= 0.25;
+    completeness = Math.max(0.15, Math.min(0.97, completeness));
+    SAMPLE_CELLS.push({
+      id: String.fromCharCode(65 + r) + (c + 1), row: r, col: c,
+      cx: (c + 0.5) * AREA.cellSize, cy: (r + 0.5) * AREA.cellSize,
+      completeness: +completeness.toFixed(2)
+    });
   }
-  return cells;
-})();
+}
+const completenessAt = (x, y) => { const k = cellAt(x, y); return SAMPLE_CELLS[k.row * AREA.cols + k.col].completeness; };
+
+// Residents: sample points every 200 m. Very few in the bottom-left corner.
+const SAMPLE_PEOPLE = [];
+for (let i = 0; i < 20; i++) {
+  for (let j = 0; j < 20; j++) {
+    const x = (i + 0.5) * 200, y = (j + 0.5) * 200;
+    const k = cellAt(x, y);
+    const quiet = k.row >= 7 && k.col <= 2;
+    const dc = Math.hypot(x - SIZE / 2, y - SIZE / 2);
+    const density = 0.7 + 0.8 * Math.exp(-(dc * dc) / (2 * 1400 * 1400));
+    SAMPLE_PEOPLE.push({ x, y, residents: quiet ? 3 : Math.round((150 + rnd() * 250) * density) });
+  }
+}
+
+// Businesses: clustered points. Poorly surveyed cells list fewer businesses (undercounting).
+const gauss = () => Math.sqrt(-2 * Math.log(1 - rnd())) * Math.cos(2 * Math.PI * rnd());
+const SAMPLE_BUSINESSES = [];
+[["sari", 170, 900], ["eatery", 110, 800], ["laundry", 60, 1000]].forEach(([category, tries, spread]) => {
+  const hubs = Array.from({ length: 4 }, () => ({ x: 600 + rnd() * 2800, y: 600 + rnd() * 2800 }));
+  for (let n = 0; n < tries; n++) {
+    const h = hubs[Math.floor(rnd() * hubs.length)];
+    const x = h.x + gauss() * spread, y = h.y + gauss() * spread;
+    if (x < 0 || y < 0 || x >= SIZE || y >= SIZE) continue;
+    if (rnd() > 0.2 + 0.8 * completenessAt(x, y)) continue;
+    SAMPLE_BUSINESSES.push({ id: "B" + String(SAMPLE_BUSINESSES.length + 1).padStart(3, "0"), category, x: Math.round(x), y: Math.round(y), q: +(0.6 + rnd() * 0.4).toFixed(2), provenance: "sample" });
+  }
+});
