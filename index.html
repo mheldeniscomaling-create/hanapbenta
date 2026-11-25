@@ -3,28 +3,30 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#0E0A1F">
+<meta name="theme-color" content="#0A5AAE">
 <title>HanapBenta: Market Saturation Map (Sample Data)</title>
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
 <div class="banner" role="note"><strong>Sample data.</strong> These are not real businesses or measurements.</div>
 <header class="top">
+<div>
 <h1>HanapBenta</h1>
 <p class="tag">Smarter Market Decisions Through Better Market Intelligence</p>
-</header>
-<main class="layout">
-<section class="card map-card" aria-label="Map">
+</div>
 <div class="controls">
 <label for="category">Business category</label>
 <select id="category"></select>
 </div>
+</header>
+<main class="layout">
+<section class="card map-card" aria-label="Map">
 <p class="hint">Sample neighborhood (not a real place). Each hexagon is one area cell.</p>
 <svg id="map" viewBox="0 0 100 86" role="group" aria-label="Competition map. Each hexagon is an area cell.">
 <defs>
 <pattern id="hatch" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-<rect width="4" height="4" fill="#2A2340" fill-opacity=".8"/>
-<line x1="0" y1="0" x2="0" y2="4" stroke="#8A7FB5" stroke-width="1.2"/>
+<rect width="4" height="4" fill="#0B3F7E" fill-opacity=".7"/>
+<line x1="0" y1="0" x2="0" y2="4" stroke="#9CCBEF" stroke-width="1.2"/>
 </pattern>
 <linearGradient id="g-green" x1="0" y1="0" x2="0.4" y2="1"><stop offset="0" stop-color="#5CF5B0"/><stop offset=".5" stop-color="#22E58B"/><stop offset="1" stop-color="#0FB968"/></linearGradient>
 <linearGradient id="g-yellow" x1="0" y1="0" x2="0.4" y2="1"><stop offset="0" stop-color="#FFE580"/><stop offset=".5" stop-color="#FFD93D"/><stop offset="1" stop-color="#F0B000"/></linearGradient>
