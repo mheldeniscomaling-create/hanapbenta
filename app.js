@@ -1,12 +1,23 @@
 // Display logic only. Scoring rules are in score.js, sample inputs in data.js.
 const NS = "http://www.w3.org/2000/svg";
-const UNIT = (AREA.cols * AREA.cellSize) / 100; // meters per map unit (the map is 100 units wide)
+const UNIT = AREA.width / 100; // meters per map unit (the map is 100 units wide)
 const map = document.getElementById("map");
 const overlay = document.getElementById("overlay");
+const sheen = document.getElementById("sheen");
 const select = document.getElementById("category");
 const panel = document.getElementById("panel");
 const ctx = buildContext(SAMPLE_CELLS, SAMPLE_BUSINESSES, SAMPLE_PEOPLE);
 let selectedId = null;
+map.setAttribute("viewBox", `0 0 100 ${(AREA.height / UNIT).toFixed(2)}`);
+
+// Six corners of a pointy-top hexagon, in map units
+function hexPoints(cell, k = 1) {
+  const s = (AREA.hexSize / UNIT) * k, cx = cell.cx / UNIT, cy = cell.cy / UNIT;
+  return [0, 1, 2, 3, 4, 5].map(i => {
+    const ang = (Math.PI / 180) * (60 * i - 30);
+    return (cx + s * Math.cos(ang)).toFixed(2) + "," + (cy + s * Math.sin(ang)).toFixed(2);
+  }).join(" ");
+}
 
 CONFIG.categories.forEach(c => select.add(new Option(c.label, c.id)));
 const cat = () => categoryOf(select.value);
@@ -104,14 +115,11 @@ function drawOverlay(cell) {
 
 function render() {
   map.querySelectorAll(".cell").forEach(n => n.remove());
+  sheen.replaceChildren();
   SAMPLE_CELLS.forEach(cell => {
     const a = assess(cell, cat().id, ctx);
-    const r = document.createElementNS(NS, "rect");
-    r.setAttribute("x", cell.col * 10 + 0.5);
-    r.setAttribute("y", cell.row * 10 + 0.5);
-    r.setAttribute("width", 9);
-    r.setAttribute("height", 9);
-    r.setAttribute("rx", 1.2);
+    const r = document.createElementNS(NS, "polygon");
+    r.setAttribute("points", hexPoints(cell, 0.94)); // slightly smaller so the dark map shows between cells
     r.setAttribute("tabindex", 0);
     r.setAttribute("role", "button");
     r.dataset.id = cell.id;
@@ -133,7 +141,13 @@ function render() {
     };
     r.addEventListener("click", pick);
     r.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(); } });
-    map.insertBefore(r, overlay);
+    map.insertBefore(r, sheen);
+    if (a.status === "scored") { // glass highlight on top of colored cells
+      const g = document.createElementNS(NS, "polygon");
+      g.setAttribute("points", hexPoints(cell, 0.94));
+      g.setAttribute("class", "sheen");
+      sheen.appendChild(g);
+    }
   });
   drawOverlay(sel());
 }

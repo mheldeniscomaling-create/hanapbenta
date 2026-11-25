@@ -19,14 +19,20 @@
 <label for="category">Business category</label>
 <select id="category"></select>
 </div>
-<p class="hint">Sample neighborhood (not a real place). Each square is one area cell.</p>
-<svg id="map" viewBox="0 0 100 100" role="group" aria-label="Competition map. Each square is an area cell.">
+<p class="hint">Sample neighborhood (not a real place). Each hexagon is one area cell.</p>
+<svg id="map" viewBox="0 0 100 86" role="group" aria-label="Competition map. Each hexagon is an area cell.">
 <defs>
 <pattern id="hatch" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-<rect width="4" height="4" fill="#2A2340"/>
+<rect width="4" height="4" fill="#2A2340" fill-opacity=".8"/>
 <line x1="0" y1="0" x2="0" y2="4" stroke="#8A7FB5" stroke-width="1.2"/>
 </pattern>
+<linearGradient id="g-green" x1="0" y1="0" x2="0.4" y2="1"><stop offset="0" stop-color="#5CF5B0"/><stop offset=".5" stop-color="#22E58B"/><stop offset="1" stop-color="#0FB968"/></linearGradient>
+<linearGradient id="g-yellow" x1="0" y1="0" x2="0.4" y2="1"><stop offset="0" stop-color="#FFE580"/><stop offset=".5" stop-color="#FFD93D"/><stop offset="1" stop-color="#F0B000"/></linearGradient>
+<linearGradient id="g-orange" x1="0" y1="0" x2="0.4" y2="1"><stop offset="0" stop-color="#FFA45C"/><stop offset=".5" stop-color="#FF8A3D"/><stop offset="1" stop-color="#EE5A0C"/></linearGradient>
+<linearGradient id="g-red" x1="0" y1="0" x2="0.4" y2="1"><stop offset="0" stop-color="#FF7C93"/><stop offset=".5" stop-color="#FF4D6A"/><stop offset="1" stop-color="#D81E40"/></linearGradient>
+<linearGradient id="g-sheen" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".42"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/></linearGradient>
 </defs>
+<g id="sheen" pointer-events="none"></g>
 <g id="overlay" pointer-events="none"></g>
 </svg>
 <ul class="legend">
