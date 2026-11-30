@@ -21,6 +21,7 @@
 </header>
 <main class="layout">
 <section class="card map-card" aria-label="Map">
+<div class="modes" id="modes" role="group" aria-label="Map view"></div>
 <p class="hint">Sample neighborhood (not a real place). Each hexagon is one area cell.</p>
 <svg id="map" viewBox="0 0 100 86" role="group" aria-label="Competition map. Each hexagon is an area cell.">
 <defs>
@@ -36,6 +37,7 @@
 </defs>
 <g id="sheen" pointer-events="none"></g>
 <g id="overlay" pointer-events="none"></g>
+<g id="markers"></g>
 </svg>
 <ul class="legend">
 <li><span class="sw green"></span>Lower</li>
@@ -45,7 +47,7 @@
 <li><span class="sw gray"></span>Not enough data to judge</li>
 <li><span class="sw low"></span>Low confidence</li>
 </ul>
-<p class="hint">Select a cell to see its catchment (dashed circle) and the sample businesses counted. Solid dots are the same category, hollow dots are related categories.</p>
+<p class="hint" id="mode-hint">Select a cell to see its catchment (dashed circle) and the sample businesses counted. Solid dots are the same category, hollow dots are related categories.</p>
 </section>
 <section class="card panel" id="panel" aria-live="polite" aria-label="Explanation panel">
 <p class="empty">Select a cell on the map to see how its score was estimated.</p>
@@ -55,5 +57,6 @@
 <script src="score.js"></script>
 <script src="data.js"></script>
 <script src="app.js"></script>
+<script src="listings.js"></script>
 </body>
 </html>

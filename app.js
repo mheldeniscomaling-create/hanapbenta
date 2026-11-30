@@ -4,10 +4,12 @@ const UNIT = AREA.width / 100; // meters per map unit (the map is 100 units wide
 const map = document.getElementById("map");
 const overlay = document.getElementById("overlay");
 const sheen = document.getElementById("sheen");
+const markers = document.getElementById("markers");
 const select = document.getElementById("category");
 const panel = document.getElementById("panel");
 const ctx = buildContext(SAMPLE_CELLS, SAMPLE_BUSINESSES, SAMPLE_PEOPLE);
 let selectedId = null;
+let overlayTarget; // undefined = selected cell, an object = draw around it, null = nothing
 map.setAttribute("viewBox", `0 0 100 ${(AREA.height / UNIT).toFixed(2)}`);
 
 // Six corners of a pointy-top hexagon, in map units
@@ -113,6 +115,18 @@ function drawOverlay(cell) {
   });
 }
 
+function defaultPick(cell) {
+  selectedId = cell.id;
+  render();
+  renderPanel(cell);
+  const el = map.querySelector(`[data-id="${cell.id}"]`);
+  if (el) el.focus();
+}
+// Hooks so listings.js can change what a click does and what is drawn on top of the map
+let onCellPick = defaultPick;
+let afterRender = () => {};
+let onCategoryChange = () => { const cell = sel(); if (cell) renderPanel(cell); };
+
 function render() {
   map.querySelectorAll(".cell").forEach(n => n.remove());
   sheen.replaceChildren();
@@ -133,14 +147,8 @@ function render() {
     if (cell.id === selectedId) cls += " selected";
     r.setAttribute("class", cls);
     r.setAttribute("aria-label", shortLabel(cell, a));
-    const pick = () => {
-      selectedId = cell.id;
-      render();
-      renderPanel(cell);
-      map.querySelector(`[data-id="${cell.id}"]`).focus();
-    };
-    r.addEventListener("click", pick);
-    r.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(); } });
+    r.addEventListener("click", e => onCellPick(cell, e));
+    r.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onCellPick(cell, null); } });
     map.insertBefore(r, sheen);
     if (a.status === "scored") { // glass highlight on top of colored cells
       const g = document.createElementNS(NS, "polygon");
@@ -149,12 +157,9 @@ function render() {
       sheen.appendChild(g);
     }
   });
-  drawOverlay(sel());
+  drawOverlay(overlayTarget === undefined ? sel() : overlayTarget);
+  afterRender();
 }
 
-select.addEventListener("change", () => {
-  render();
-  const cell = sel();
-  if (cell) renderPanel(cell);
-});
+select.addEventListener("change", () => { render(); onCategoryChange(); });
 render();
