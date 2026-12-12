@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>HanapBenta map test</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+  <style>
+    body { margin: 0; font-family: system-ui, sans-serif; color: #fff;
+           background: linear-gradient(160deg, #7ec3f0, #123a8c); min-height: 100vh; }
+    main { max-width: 1100px; margin: 0 auto; padding: 16px; }
+    h1 { font-size: 1.4rem; margin: 0 0 4px; }
+    p { margin: 0 0 12px; line-height: 1.5; }
+    #map { height: 70vh; border-radius: 16px; color: #111; }
+    #info { margin-top: 12px; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>HanapBenta pilot area picker</h1>
+  <p>Zoom in, then click the map to place a 500 m × 500 m pilot area.</p>
+  <div id="map"></div>
+  <p id="info" aria-live="polite">No pilot area chosen yet.</p>
+</main>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="8" height="8" fill="#b8bec8"/>
+      <line x1="0" y1="0" x2="0" y2="8" stroke="#5f6673" stroke-width="3"/>
+    </pattern>
+  </defs>
+</svg>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+  const MAP_CONFIG = { areaSizeM: 500, hexRadiusM: 50, start: [12.5, 122.5], startZoom: 6 };
+  const info = document.getElementById("info");
+
+  if (!window.L) {
+    info.textContent = "The map library did not load. Check your internet connection and reload.";
+  } else {
+    const map = L.map("map").setView(MAP_CONFIG.start, MAP_CONFIG.startZoom);
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      maxZoom: 19,
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+    }).addTo(map);
+
+    const grid = L.layerGroup().addTo(map);
+
+    // Convert meters east/north of a center point into latitude/longitude.
+    function toLatLng(center, x, y) {
+      const lat = center.lat + y / 111320;
+      const lng = center.lng + x / (111320 * Math.cos(center.lat * Math.PI / 180));
+      return [lat, lng];
+    }
+
+    // Pointy-top hexagons whose centers fall inside the square area.
+    function drawGrid(center) {
+      grid.clearLayers();
+      const r = MAP_CONFIG.hexRadiusM;
+      const half = MAP_CONFIG.areaSizeM / 2;
+      const stepX = Math.sqrt(3) * r;
+      const stepY = 1.5 * r;
+      const rows = Math.floor(half / stepY);
+      let count = 0;
+
+      for (let row = -rows; row <= rows; row++) {
+        const shift = Math.abs(row % 2) * stepX / 2;
+        for (let col = -10; col <= 10; col++) {
+          const cx = col * stepX + shift;
+          const cy = row * stepY;
+          if (Math.abs(cx) > half) continue;
+          const corners = [];
+          for (let i = 0; i < 6; i++) {
+            const a = Math.PI / 180 * (60 * i - 30);
+            corners.push(toLatLng(center, cx + r * Math.cos(a), cy + r * Math.sin(a)));
+          }
+          L.polygon(corners, { color: "#3d4452", weight: 1, fillColor: "url(#hatch)", fillOpacity: 0.55 })
+            .bindTooltip("Not enough data to judge")
+            .addTo(grid);
+          count++;
+        }
+      }
+
+      const sw = toLatLng(center, -half, -half);
+      const ne = toLatLng(center, half, half);
+      L.rectangle([sw, ne], { color: "#123a8c", weight: 2, fill: false, dashArray: "6 6", interactive: false }).addTo(grid);
+
+      // South, west, north, east: the order an Overpass query expects.
+      const bbox = [sw[0], sw[1], ne[0], ne[1]].map(n => n.toFixed(6)).join(",");
+      info.textContent = `${count} cells. Center: ${center.lat.toFixed(6)}, ${center.lng.toFixed(6)}. Overpass bbox: ${bbox}`;
+      map.fitBounds([sw, ne]);
+    }
+
+    map.on("click", e => drawGrid(e.latlng.wrap()));
+  }
+</script>
+</body>
+</html>
