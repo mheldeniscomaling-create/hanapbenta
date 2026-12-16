@@ -6,30 +6,36 @@
 <meta name="theme-color" content="#0A5AAE">
 <title>HanapBenta: Pilot Map</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
-<link rel="stylesheet" href="styles.css">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="pilot-map.css">
 </head>
-<body class="mapsite">
-<aside class="side">
-<h1>HanapBenta</h1>
-<p>Tap a place in San Miguel, Iligan. Scores are provisional and use our field count and estimated residents.</p>
-<label for="category">Business type</label>
-<select id="category"></select>
-<div class="modes" role="group" aria-label="Base map">
-<button type="button" class="mode-btn" data-base="street" aria-pressed="true">Street map</button>
-<button type="button" class="mode-btn" data-base="imagery" aria-pressed="false">Imagery</button>
-</div>
-<p class="meta" id="base-note" role="status"></p>
-<div id="panel" aria-live="polite"></div>
-<ul class="legend">
-<li><span class="sw green"></span>Lower</li><li><span class="sw yellow"></span>Moderate</li><li><span class="sw orange"></span>High</li><li><span class="sw red"></span>Very high</li>
-<li><span class="sw gray"></span>Not enough data to judge</li><li><span class="sw low"></span>Low confidence</li>
-</ul>
-<p class="meta">White dot: sari-sari store. Yellow dot: eatery (counts half).</p>
-<p class="meta">Decision-support estimates, not verified sales or demand. Not financial or legal advice. Map data &copy; OpenStreetMap contributors.</p>
-<a class="navlink" href="index.html">Back to the prototype (sample data)</a>
-</aside>
+<body>
 <div id="pmap" role="application" aria-label="Map of the pilot area"></div>
+<form class="search glass" id="search" role="search">
+<input id="q" type="search" placeholder="Search a place in Iligan" aria-label="Search a place in Iligan" autocomplete="off">
+<button type="submit">Search</button>
+<button type="button" id="clear" aria-label="Clear results">&times;</button>
+</form>
+<nav class="chips" aria-label="Business type">
+<button type="button" class="glass" data-cat="sari" aria-pressed="true">Sari-sari store</button>
+<button type="button" class="glass" data-cat="eatery" aria-pressed="false">Eatery</button>
+<button type="button" class="glass" data-cat="laundry" aria-pressed="false">Laundry</button>
+</nav>
+<aside class="side glass">
+<header><strong>HanapBenta</strong><span>Pilot map, San Miguel, Iligan</span></header>
+<p class="status" id="base-note" role="status"></p>
+<div id="panel" aria-live="polite"></div>
+<footer>Scores are provisional, from our field count and estimated residents. Not verified sales or demand, and not financial or legal advice. <a href="index.html">Sample prototype</a></footer>
+</aside>
+<div class="layers glass" role="group" aria-label="Base map">
+<button type="button" data-base="street" aria-pressed="true">Map</button>
+<button type="button" data-base="imagery" aria-pressed="false">Imagery</button>
+</div>
+<ul class="legend glass">
+<li><i style="background:#22E58B"></i>Lower</li><li><i style="background:#FFD93D"></i>Moderate</li><li><i style="background:#FF8A3D"></i>High</li><li><i style="background:#FF4D6A"></i>Very high</li>
+<li><i class="gray"></i>Not enough data</li><li><i class="low"></i>Low confidence</li>
+<li><i class="dot"></i>Sari-sari</li><li><i class="dot eat"></i>Eatery (counts half)</li>
+</ul>
 <svg width="0" height="0" aria-hidden="true" style="position:absolute"><defs><pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" fill="#9AA4B2"/><line x1="0" y1="0" x2="0" y2="8" stroke="#475467" stroke-width="3"/></pattern></defs></svg>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 <script src="map-config.js"></script>

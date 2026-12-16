@@ -3,9 +3,10 @@ const $ = id => document.getElementById(id);
 const COLORS = { green: "#22E58B", yellow: "#FFD93D", orange: "#FF8A3D", red: "#FF4D6A" };
 let tapped = null, selected = 0, cells = [];
 
-CONFIG.categories.forEach(c => $("category").add(new Option(c.label, c.id)));
+let category = "sari";
 
-const map = L.map("pmap", { maxZoom: 20 });
+const map = L.map("pmap", { maxZoom: 20, zoomControl: false });
+L.control.zoom({ position: "bottomright" }).addTo(map);
 const street = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 20, maxNativeZoom: 19, attribution: "&copy; OpenStreetMap contributors" }).addTo(map);
 const key = typeof ESRI_API_KEY === "string" ? ESRI_API_KEY.trim() : "";
 const imagery = key ? L.tileLayer("https://ibasemaps-api.arcgis.com/arcgis/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}?token=" + encodeURIComponent(key),
@@ -26,7 +27,7 @@ const storesIn = h => POINTS.filter(p => { const t = GEO.toXY(p.lat, p.lon); ret
 function draw() {
   layer.clearLayers();
   cells.forEach((h, i) => {
-    const r = PILOTSCORE.assessAt(h, $("category").value), ok = r.status === "scored";
+    const r = PILOTSCORE.assessAt(h, category), ok = r.status === "scored";
     L.polygon(h.corners, {
       color: "#062B5E", weight: i === selected ? 4 : 1,
       dashArray: ok && r.confidence === "low" ? "6 5" : null,
@@ -34,7 +35,7 @@ function draw() {
       bubblingMouseEvents: false
     }).on("click", () => { selected = i; draw(); }).addTo(layer);
   });
-  if ($("category").value === "sari") cells.forEach(h => storesIn(h).forEach(p =>
+  if (category === "sari") cells.forEach(h => storesIn(h).forEach(p =>
     L.circleMarker([p.lat, p.lon], { radius: 6, color: "#062B5E", weight: 2, fillColor: p.cat === "eatery" ? "#FFD93D" : "#fff", fillOpacity: 1, bubblingMouseEvents: false })
       .bindPopup((p.cat === "eatery" ? "Eatery " : "Sari-sari store ") + p.id).addTo(layer)));
   panel();
@@ -58,7 +59,7 @@ function details(r, cat) {
 }
 
 function panel() {
-  const cat = $("category").value;
+  const cat = category;
   if (!cells.length) { $("panel").innerHTML = '<p class="empty">Tap a place on the map to see its scores.</p>'; return; }
   const all = cells.map(h => PILOTSCORE.assessAt(h, cat));
   const rows = all.map((r, i) => {
@@ -77,5 +78,27 @@ function show() {
   draw();
 }
 map.on("click", e => { tapped = e.latlng; show(); });
-$("category").addEventListener("change", draw);
+document.querySelectorAll("[data-cat]").forEach(b => b.addEventListener("click", () => {
+  category = b.dataset.cat;
+  document.querySelectorAll("[data-cat]").forEach(x => x.setAttribute("aria-pressed", x === b));
+  draw();
+}));
+$("clear").addEventListener("click", () => { tapped = null; $("q").value = ""; $("base-note").textContent = ""; show(); });
+// Place search uses OpenStreetMap's Nominatim: one request per submit, limited to the Iligan area.
+$("search").addEventListener("submit", async e => {
+  e.preventDefault();
+  const q = $("q").value.trim();
+  if (!q) return;
+  $("base-note").textContent = "Searching...";
+  try {
+    const r = await fetch("https://nominatim.openstreetmap.org/search?format=json&limit=1&viewbox=124.20,8.29,124.30,8.18&bounded=1&q=" + encodeURIComponent(q));
+    if (!r.ok) throw new Error(r.status);
+    const [hit] = await r.json();
+    if (!hit) { $("base-note").textContent = "No place found. Try another name, or tap the map."; return; }
+    tapped = { lat: Number(hit.lat), lng: Number(hit.lon) };
+    map.setView([tapped.lat, tapped.lng], 17);
+    $("base-note").textContent = "";
+    show();
+  } catch (err) { $("base-note").textContent = "Search is unavailable right now. Tap the map instead."; }
+});
 panel();
