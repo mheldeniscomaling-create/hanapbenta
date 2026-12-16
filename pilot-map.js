@@ -1,4 +1,4 @@
-// Pilot map: tap a place to see hexagons around it. Store points are not drawn.
+// Pilot map: tap a place to see hexagons around it, with the stores inside them as dots.
 const $ = id => document.getElementById(id);
 const COLORS = { green: "#22E58B", yellow: "#FFD93D", orange: "#FF8A3D", red: "#FF4D6A" };
 let tapped = null, selected = 0, cells = [];
@@ -21,6 +21,8 @@ document.querySelectorAll("[data-base]").forEach(b => b.addEventListener("click"
   document.querySelectorAll("[data-base]").forEach(x => x.setAttribute("aria-pressed", x === b));
 }));
 
+const storesIn = h => POINTS.filter(p => { const t = GEO.toXY(p.lat, p.lon); return p.include && p.cat !== "chain" && GEO.inHex(t.x - h.cx, t.y - h.cy); });
+
 function draw() {
   layer.clearLayers();
   cells.forEach((h, i) => {
@@ -32,30 +34,41 @@ function draw() {
       bubblingMouseEvents: false
     }).on("click", () => { selected = i; draw(); }).addTo(layer);
   });
+  if ($("category").value === "sari") cells.forEach(h => storesIn(h).forEach(p =>
+    L.circleMarker([p.lat, p.lon], { radius: 6, color: "#062B5E", weight: 2, fillColor: p.cat === "eatery" ? "#FFD93D" : "#fff", fillOpacity: 1, bubblingMouseEvents: false })
+      .bindPopup((p.cat === "eatery" ? "Eatery " : "Sari-sari store ") + p.id).addTo(layer)));
   panel();
 }
 
-function panel() {
-  const cat = $("category").value, h = cells[selected];
-  if (!h) { $("panel").innerHTML = '<p class="empty">Tap a place on the map to see the area around it.</p>'; return; }
-  const r = PILOTSCORE.assessAt(h, cat);
+function details(r, cat) {
   const cover = Math.round(r.completeness * 100) + "%";
   if (r.status !== "scored") {
     const why = cat !== "sari" ? "We have not surveyed this business type yet."
       : r.reason === "small-demand-base" ? "Too few estimated residents nearby."
       : "Our field count covers only " + cover + " of the area around this cell.";
-    $("panel").innerHTML = "<h2>Not enough data to judge</h2><p>" + why + "</p>";
-    return;
+    return "<h2>Not enough data to judge</h2><p>" + why + "</p>";
   }
-  $("panel").innerHTML = "<h2>" + r.cls.label + " competitive pressure</h2>" +
-    "<p><strong>Score " + Math.round(r.score) + " of 100</strong> (provisional)" + (r.confidence === "low" ? ". Low confidence." : "") + "</p>" +
-    '<p class="meta">Compared with the other cells in the pilot square.</p>' +
+  return "<h2>" + r.cls.label + " competitive pressure</h2><p><strong>Score " + Math.round(r.score) + " of 100</strong> (provisional)" + (r.confidence === "low" ? ". Low confidence." : "") + "</p>" +
     "<details><summary>How was this calculated?</summary><ul class=\"notes\">" +
-    "<li>Weighted competitors within " + categoryOf(cat).radius + " m: " + r.cp.toFixed(2) + "</li>" +
+    "<li>Weighted competitors within " + categoryOf(cat).radius + " m: " + r.cp.toFixed(2) + " (some may be outside the hexagons shown)</li>" +
     "<li>Residents (estimated): " + r.residents.toLocaleString() + "</li>" +
-    "<li>Per 1,000 residents: " + r.ratio.toFixed(2) + " (reference " + r.ref.toFixed(2) + ")</li>" +
+    "<li>Per 1,000 residents: " + r.ratio.toFixed(2) + " (reference " + r.ref.toFixed(2) + ", the median of the pilot square)</li>" +
     "<li>Survey coverage: " + cover + "</li></ul>" +
-    '<p class="caveat">Residents assume ' + PILOTSCORE.SET.population.toLocaleString() + " people (PSA 2024) spread evenly over " + PILOTSCORE.SET.areaKm2 + " km². That area is an assumption, not yet verified.</p></details>";
+    "<p class=\"caveat\">Residents assume " + PILOTSCORE.SET.population.toLocaleString() + " people (PSA 2024) spread evenly over " + PILOTSCORE.SET.areaKm2 + " km\u00b2. That area is not yet verified.</p></details>";
+}
+
+function panel() {
+  const cat = $("category").value;
+  if (!cells.length) { $("panel").innerHTML = '<p class="empty">Tap a place on the map to see its scores.</p>'; return; }
+  const all = cells.map(h => PILOTSCORE.assessAt(h, cat));
+  const rows = all.map((r, i) => {
+    const ok = r.status === "scored";
+    return "<tr data-i=\"" + i + "\"" + (i === selected ? " class=\"on\"" : "") + "><td><button type=\"button\">" + (i + 1) + "</button></td><td>" +
+      (ok ? Math.round(r.score) : "-") + "</td><td>" + (ok ? r.cls.label : "Not enough data") + "</td><td>" + (cat === "sari" ? storesIn(cells[i]).filter(p => p.cat === "sari-sari").length : "-") + "</td></tr>";
+  }).join("");
+  $("panel").innerHTML = details(all[selected], cat) +
+    '<table class="scores"><thead><tr><th>Cell</th><th>Score</th><th>Level</th><th>Stores inside</th></tr></thead><tbody>' + rows + "</tbody></table>";
+  document.querySelectorAll(".scores tbody tr").forEach(tr => tr.addEventListener("click", () => { selected = Number(tr.dataset.i); draw(); }));
 }
 
 function show() {
