@@ -1,0 +1,63 @@
+{
+  "type": "FeatureCollection",
+  "generator": "overpass-turbo",
+  "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL.",
+  "timestamp": "2026-12-12T17:54:21Z",
+  "features": [
+    {
+      "type": "Feature",
+      "id": "node/4566984591",
+      "properties": {
+        "@id": "node/4566984591",
+        "name": "SBG Grocery",
+        "name:en": "SBG Grocery",
+        "shop": "convenience"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          124.2438114,
+          8.2367018
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/4567021090",
+      "properties": {
+        "@id": "node/4567021090",
+        "brand": "7-Eleven",
+        "brand:wikidata": "Q259340",
+        "brand:wikipedia": "en:7-Eleven",
+        "name": "7-Eleven",
+        "opening_hours": "24/7",
+        "shop": "convenience"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          124.2438138,
+          8.2377552
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/9662112802",
+      "properties": {
+        "@id": "node/9662112802",
+        "addr:street": "Andres Bonifacio Avenue",
+        "fixme": "name",
+        "image": "https://youtu.be/Pf3kkDOMvi0?t=2757",
+        "shop": "convenience"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          124.2425668,
+          8.2350539
+        ]
+      }
+    }
+  ]
+}
