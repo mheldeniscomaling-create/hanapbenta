@@ -108,3 +108,5 @@ details li{margin-bottom:6px}
 .num{flex:none;width:28px;height:28px;border-radius:50%;background:#fff;color:#062B5E;font-weight:800;display:grid;place-items:center;font-size:14px}
 .sn{display:grid}
 .sn small{color:var(--mute);font-size:13px}
+
+.navlink{color:#fff;font-size:14px;text-decoration:underline;text-underline-offset:3px;display:inline-block;margin-top:6px}

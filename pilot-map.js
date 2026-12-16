@@ -1,0 +1,68 @@
+// Pilot map: tap a place to see hexagons around it. Store points are not drawn.
+const $ = id => document.getElementById(id);
+const COLORS = { green: "#22E58B", yellow: "#FFD93D", orange: "#FF8A3D", red: "#FF4D6A" };
+let tapped = null, selected = 0, cells = [];
+
+CONFIG.categories.forEach(c => $("category").add(new Option(c.label, c.id)));
+
+const map = L.map("pmap", { maxZoom: 20 });
+const street = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 20, maxNativeZoom: 19, attribution: "&copy; OpenStreetMap contributors" }).addTo(map);
+const key = typeof ESRI_API_KEY === "string" ? ESRI_API_KEY.trim() : "";
+const imagery = key ? L.tileLayer("https://ibasemaps-api.arcgis.com/arcgis/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}?token=" + encodeURIComponent(key),
+  { maxZoom: 20, maxNativeZoom: 18, attribution: "Esri, Maxar, Earthstar Geographics, and the GIS User Community" }) : null;
+map.setView([GEO.P.center.lat, GEO.P.center.lon], 16);
+const layer = L.layerGroup().addTo(map);
+
+document.querySelectorAll("[data-base]").forEach(b => b.addEventListener("click", () => {
+  const want = b.dataset.base;
+  if (want === "imagery" && !imagery) { $("base-note").textContent = "Imagery is not set up yet (see map-config.js)."; return; }
+  $("base-note").textContent = "";
+  if (imagery) { map.removeLayer(want === "imagery" ? street : imagery); (want === "imagery" ? imagery : street).addTo(map); }
+  document.querySelectorAll("[data-base]").forEach(x => x.setAttribute("aria-pressed", x === b));
+}));
+
+function draw() {
+  layer.clearLayers();
+  cells.forEach((h, i) => {
+    const r = PILOTSCORE.assessAt(h, $("category").value), ok = r.status === "scored";
+    L.polygon(h.corners, {
+      color: "#062B5E", weight: i === selected ? 4 : 1,
+      dashArray: ok && r.confidence === "low" ? "6 5" : null,
+      fillColor: ok ? COLORS[r.cls.key] : "url(#hatch)", fillOpacity: ok ? 0.55 : 0.75,
+      bubblingMouseEvents: false
+    }).on("click", () => { selected = i; draw(); }).addTo(layer);
+  });
+  panel();
+}
+
+function panel() {
+  const cat = $("category").value, h = cells[selected];
+  if (!h) { $("panel").innerHTML = '<p class="empty">Tap a place on the map to see the area around it.</p>'; return; }
+  const r = PILOTSCORE.assessAt(h, cat);
+  const cover = Math.round(r.completeness * 100) + "%";
+  if (r.status !== "scored") {
+    const why = cat !== "sari" ? "We have not surveyed this business type yet."
+      : r.reason === "small-demand-base" ? "Too few estimated residents nearby."
+      : "Our field count covers only " + cover + " of the area around this cell.";
+    $("panel").innerHTML = "<h2>Not enough data to judge</h2><p>" + why + "</p>";
+    return;
+  }
+  $("panel").innerHTML = "<h2>" + r.cls.label + " competitive pressure</h2>" +
+    "<p><strong>Score " + Math.round(r.score) + " of 100</strong> (provisional)" + (r.confidence === "low" ? ". Low confidence." : "") + "</p>" +
+    '<p class="meta">Compared with the other cells in the pilot square.</p>' +
+    "<details><summary>How was this calculated?</summary><ul class=\"notes\">" +
+    "<li>Weighted competitors within " + categoryOf(cat).radius + " m: " + r.cp.toFixed(2) + "</li>" +
+    "<li>Residents (estimated): " + r.residents.toLocaleString() + "</li>" +
+    "<li>Per 1,000 residents: " + r.ratio.toFixed(2) + " (reference " + r.ref.toFixed(2) + ")</li>" +
+    "<li>Survey coverage: " + cover + "</li></ul>" +
+    '<p class="caveat">Residents assume ' + PILOTSCORE.SET.population.toLocaleString() + " people (PSA 2024) spread evenly over " + PILOTSCORE.SET.areaKm2 + " km². That area is an assumption, not yet verified.</p></details>";
+}
+
+function show() {
+  cells = tapped ? PILOTSCORE.around(tapped.lat, tapped.lng) : [];
+  selected = 0;
+  draw();
+}
+map.on("click", e => { tapped = e.latlng; show(); });
+$("category").addEventListener("change", draw);
+panel();
